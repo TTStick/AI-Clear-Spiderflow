@@ -1,10 +1,12 @@
 # AI-Clear-Spiderflow
 
-一个基于 AI 的可视化自动化爬虫平台，能够定时抓取网页并通过大模型智能提取结构化数据。使用OllamaAPI,可自定义
+一个基于 AI 的可视化自动化爬虫平台，能够定时抓取网页并通过大模型智能提取数据。使用OllamaAPI,可自定义模型
 
 ![image-20260205080323318](./readme.assets/image-20260205080323318.png)
 
-![image-20260205080424646](./readme.assets/image-20260205080424646.png)
+![image-20260205085620292](./readme.assets/image-20260205085620292.png)
+
+![image-20260205085641960](./readme.assets/image-20260205085641960.png)
 
 ## 如何运行
 
