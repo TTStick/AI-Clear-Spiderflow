@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h3 class="text-dark fw-bold mb-4">平台概览</h3>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100 shadow py-2">
+            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-2">CPU 负载</div>
+                <div id="cpu-gauge" style="width: 100%; height: 250px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 shadow py-2">
+            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-2">内存 占用</div>
+                <div id="ram-gauge" style="width: 100%; height: 250px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2" style="border-left: 4px solid #4e73df;">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">监控任务总数</div>
+                        <div class="h3 mb-0 font-weight-bold text-gray-800">{{ task_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar fa-2x text-gray-300" style="color: #dddfeb;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2" style="border-left: 4px solid #1cc88a;">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">已获取数据条目</div>
+                        <div class="h3 mb-0 font-weight-bold text-gray-800">{{ result_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-database fa-2x text-gray-300" style="color: #dddfeb;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2" style="border-left: 4px solid #36b9cc;">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">最近活动时间</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ last_run_time }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300" style="color: #dddfeb;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center bg-white">
+        <h6 class="m-0 font-weight-bold text-primary">系统活动日志</h6>
+        <a href="{{ url_for('system_logs') }}" class="btn btn-sm btn-link text-decoration-none">查看全部 &rarr;</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">级别</th>
+                        <th>时间</th>
+                        <th>消息</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td class="ps-4">
+                            {% if log.level == 'ERROR' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">ERROR</span>
+                            {% else %}
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">INFO</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ log.timestamp }}</td>
+                        <td class="text-secondary text-truncate" style="max-width: 400px;">{{ log.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    var cpuChart = echarts.init(document.getElementById('cpu-gauge'));
+    var ramChart = echarts.init(document.getElementById('ram-gauge'));
+
+    // 极简风格的仪表盘配置，避免花哨样式破坏页面
+    function getGaugeOption(color) {
+        return {
+            series: [{
+                type: 'gauge',
+                startAngle: 180, endAngle: 0,
+                min: 0, max: 100,
+                splitNumber: 5,
+                itemStyle: { color: color },
+                progress: { show: true, width: 10 },
+                pointer: { icon: 'circle', width: 8, offsetCenter: [0, '-20%'] }, // 简约指针
+                axisLine: { lineStyle: { width: 10 } },
+                axisTick: { show: false },
+                splitLine: { length: 5, lineStyle: { width: 1, color: '#999' } },
+                axisLabel: { distance: 15, fontSize: 10 },
+                detail: { fontSize: 24, fontWeight: 'bold', formatter: '{value}%', offsetCenter: [0, '20%'] },
+                data: [{ value: 0 }]
+            }]
+        };
+    }
+
+    cpuChart.setOption(getGaugeOption('#f6c23e')); // Warning color
+    ramChart.setOption(getGaugeOption('#36b9cc')); // Info color
+
+    function updateResources() {
+        fetch('/api/resources')
+            .then(r => r.json())
+            .then(data => {
+                cpuChart.setOption({ series: [{ data: [{ value: data.cpu }] }] });
+                ramChart.setOption({ series: [{ data: [{ value: data.ram }] }] });
+            });
+    }
+    setInterval(updateResources, 2000);
+    updateResources();
+    window.addEventListener('resize', () => { cpuChart.resize(); ramChart.resize(); });
+</script>
+{% endblock %}

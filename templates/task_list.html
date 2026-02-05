@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold text-dark">任务监控列表</h3>
+    <a href="{{ url_for('create_task') }}" class="btn btn-primary shadow-sm px-4">
+        <i class="fas fa-plus me-2"></i>新建任务
+    </a>
+</div>
+
+{% if tasks %}
+<div class="row">
+    {% for task in tasks %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100 task-card transition-card">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-primary bg-opacity-10 text-primary me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                            <i class="fas fa-robot fa-lg"></i>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-0">{{ task.name }}</h5>
+                    </div>
+                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill border border-success border-opacity-25 px-3">
+                        Running
+                    </span>
+                </div>
+                
+                <p class="card-text text-muted small text-truncate mb-4 flex-grow-1" title="{{ task.url }}">
+                    <i class="fas fa-link me-2"></i>{{ task.url }}
+                </p>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                    <small class="text-secondary fw-bold">
+                        <i class="fas fa-clock me-1"></i> {{ task.interval_minutes }} min / 次
+                    </small>
+                    
+                    <div class="btn-group">
+                        <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-outline-primary btn-sm rounded-start px-3">
+                            详情
+                        </a>
+                        <button onclick="deleteTask({{ task.id }}, '{{ task.name }}')" class="btn btn-outline-danger btn-sm rounded-end px-3" title="删除任务">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-3 text-muted" style="opacity: 0.2;">
+        <i class="fas fa-robot fa-5x"></i>
+    </div>
+    <h4 class="text-secondary">暂无正在运行的任务</h4>
+    <p class="text-muted mb-4">点击上方按钮创建一个新的爬虫任务吧</p>
+    <a href="{{ url_for('create_task') }}" class="btn btn-primary">新建任务</a>
+</div>
+{% endif %}
+
+<style>
+    .transition-card { transition: all 0.3s ease; border: 1px solid rgba(0,0,0,0.05); }
+    .transition-card:hover { 
+        transform: translateY(-5px); 
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+        border-color: rgba(78, 115, 223, 0.3);
+    }
+</style>
+
+<script>
+    function deleteTask(taskId, taskName) {
+        if(!confirm(`⚠️ 警告：\n确定要删除任务 "${taskName}" 吗？\n\n这将同时删除所有已抓取的历史数据，且不可恢复！`)) {
+            return;
+        }
+    
+        fetch(`/task/delete/${taskId}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.status === 'success') {
+                window.location.reload(); 
+            } else {
+                alert('删除失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('系统错误，请检查日志');
+            console.error('Error:', error);
+        });
+    }
+    </script>
+{% endblock %}

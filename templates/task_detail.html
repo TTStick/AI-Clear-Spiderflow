@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url_for('task_list') }}">任务列表</a></li>
+                <li class="breadcrumb-item active" aria-current="page">详情</li>
+            </ol>
+        </nav>
+        <h3 class="fw-bold text-dark mb-0">{{ task.name }} <span class="badge bg-primary rounded-pill fs-6 ms-2 align-middle">ID: {{ task.id }}</span></h3>
+    </div>
+    <div class="btn-group shadow-sm">
+        <button id="btn-run-now" class="btn btn-danger text-white" onclick="runTaskNow({{ task.id }})">
+            <i class="fas fa-bolt me-2"></i>立即爬取
+        </button>
+        <a href="{{ task.url }}" target="_blank" class="btn btn-white bg-white text-secondary border">
+            <i class="fas fa-external-link-alt me-2"></i>源站
+        </a>
+        <button class="btn btn-primary" onclick="location.reload()">
+            <i class="fas fa-sync-alt me-2"></i>刷新
+        </button>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header border-0 bg-white pt-3">
+                <h6 class="m-0 font-weight-bold text-primary">数据量趋势</h6>
+            </div>
+            <div class="card-body">
+                <div id="trendChart" style="height: 220px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header border-0 bg-white pt-3">
+                <h6 class="m-0 font-weight-bold text-success">单次抓取大小</h6>
+            </div>
+            <div class="card-body">
+                <div id="sizeChart" style="height: 220px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4" style="height: calc(100vh - 500px); min-height: 500px;">
+    <div class="col-md-3 h-100">
+        <div class="card h-100 d-flex flex-column">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-history me-2"></i>抓取历史</h6>
+            </div>
+            <div class="list-group list-group-flush overflow-auto custom-scrollbar" style="flex: 1;">
+                {% for res in results %}
+                <button onclick="loadResultDetail({{ res.id }}, this)" 
+                        class="list-group-item list-group-item-action border-bottom py-3 result-item" 
+                        data-id="{{ res.id }}">
+                    <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                        <span class="badge bg-light text-dark border">#{{ res.id }}</span>
+                        <small class="text-muted" style="font-size: 0.75rem;">{{ res.timestamp[5:-3] }}</small>
+                    </div>
+                    <div class="mt-2 d-flex justify-content-between align-items-center">
+                        <small class="text-secondary"><i class="fas fa-database me-1"></i> JSON</small>
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">
+                            {{ (res.data_size / 1024)|round(1) }} KB
+                        </span>
+                    </div>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9 h-100">
+        <div class="card h-100 shadow-lg border-0 overflow-hidden">
+            <div class="card-header bg-dark text-white border-0 d-flex justify-content-between align-items-center py-2" style="background: #1e1e1e !important;">
+                <div class="d-flex align-items-center">
+                    <span class="small text-white-50 ms-2" style="font-family: monospace;">result_preview.json</span>
+                </div>
+                <div>
+                    <span id="detail-info" class="badge bg-secondary bg-opacity-25 text-light fw-normal me-2">Ready</span>
+                    <button class="btn btn-sm btn-outline-secondary text-white-50 border-0" onclick="copyToClipboard()">
+                        <i class="far fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body p-0 position-relative bg-dark" style="background: #2d2d2d !important;">
+                <div id="detail-loader" class="position-absolute w-100 h-100 d-none justify-content-center align-items-center" 
+                     style="background: rgba(45,45,45,0.8); z-index: 10;">
+                    <div class="spinner-border text-light" role="status"></div>
+                </div>
+
+                <pre class="m-0 h-100 custom-scrollbar" style="border-radius: 0;">
+<code id="json-viewer" class="language-json" style="font-family: 'Consolas', 'Monaco', monospace; font-size: 14px; text-shadow: none;">
+// 请在左侧选择一条历史记录查看详情...
+</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 立即执行逻辑
+    function runTaskNow(taskId) {
+        if(!confirm("确定要立即插入一条任务队列吗？")) return;
+        const btn = document.getElementById('btn-run-now');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 请求中...';
+
+        fetch(`/run_now/${taskId}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if(data.status === 'success') alert('✅ 任务已触发，请查看日志或稍后刷新。');
+                else alert('❌ ' + data.message);
+            })
+            .finally(() => { btn.disabled = false; btn.innerHTML = originalHtml; });
+    }
+
+    // 图表初始化
+    var trendChart = echarts.init(document.getElementById('trendChart'));
+    var sizeChart = echarts.init(document.getElementById('sizeChart'));
+
+    fetch('/api/task_chart/{{ task.id }}')
+        .then(r => r.json())
+        .then(data => {
+            trendChart.setOption({
+                grid: { top: 10, bottom: 20, left: 30, right: 10, containLabel: true },
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.labels, show: false },
+                yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed' } } },
+                series: [{ type: 'line', data: data.item_counts, smooth: true, itemStyle: { color: '#4e73df' }, areaStyle: { opacity: 0.1 } }]
+            });
+            sizeChart.setOption({
+                grid: { top: 10, bottom: 20, left: 30, right: 10, containLabel: true },
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.labels, show: false },
+                yAxis: { type: 'value', splitLine: { show: false } },
+                series: [{ type: 'bar', data: data.data_sizes, itemStyle: { color: '#1cc88a', borderRadius: [2, 2, 0, 0] } }]
+            });
+        });
+    window.addEventListener('resize', () => { trendChart.resize(); sizeChart.resize(); });
+
+    // 详情逻辑 (保持不变)
+    function loadResultDetail(id, btn) {
+        document.querySelectorAll('.result-item').forEach(el => {
+            el.classList.remove('active');
+            el.style.backgroundColor = ""; 
+            el.querySelector('.badge.bg-light').classList.remove('bg-primary', 'text-white');
+        });
+        btn.classList.add('active');
+        btn.style.backgroundColor = "#eaecf4"; // 选中背景色
+        
+        const loader = document.getElementById('detail-loader');
+        const codeElement = document.getElementById('json-viewer');
+        loader.classList.remove('d-none'); loader.classList.add('d-flex');
+
+        fetch(`/api/result_detail/${id}`)
+            .then(r => r.json())
+            .then(data => {
+                let cleanJson = data.ai_extracted_json;
+                if (cleanJson.includes("```")) try { cleanJson = cleanJson.split(/```json|```/)[1]; } catch(e){}
+                try {
+                    codeElement.textContent = JSON.stringify(JSON.parse(cleanJson), null, 2);
+                } catch (e) { codeElement.textContent = cleanJson; }
+                Prism.highlightElement(codeElement);
+            })
+            .finally(() => { loader.classList.remove('d-flex'); loader.classList.add('d-none'); });
+    }
+    function copyToClipboard() { navigator.clipboard.writeText(document.getElementById('json-viewer').textContent); }
+</script>
+<style>
+    /* 修复代码框样式 */
+    pre[class*="language-"] { margin: 0 !important; height: 100%; background: transparent !important; padding: 1.5rem !important; }
+</style>
+{% endblock %}

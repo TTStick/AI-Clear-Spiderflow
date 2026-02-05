@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 自动化爬虫平台</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #4e73df;
+            --bg-color: #f8f9fc;
+        }
+        body { 
+            background-color: var(--bg-color); 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #5a5c69;
+            overflow-x: hidden;
+            margin: 0;
+        }
+        
+        /* 侧边栏布局 */
+        .wrapper { display: flex; width: 100%; min-height: 100vh; }
+        .sidebar {
+            min-width: var(--sidebar-width); max-width: var(--sidebar-width);
+            background: #ffffff;
+            border-right: 1px solid #e3e6f0;
+            display: flex; flex-direction: column;
+            z-index: 100;
+        }
+        .sidebar-header { 
+            padding: 1.5rem; 
+            display: flex; align-items: center; justify-content: center;
+            border-bottom: 1px solid #e3e6f0;
+            background: #fff;
+        }
+        .sidebar-header h4 { font-weight: 700; color: var(--primary-color); margin: 0; font-size: 1.2rem; }
+        
+        .sidebar ul.components { padding: 1rem; list-style: none; margin: 0; }
+        .sidebar ul li { margin-bottom: 0.5rem; }
+        .sidebar ul li a {
+            padding: 12px 20px;
+            display: flex; align-items: center;
+            color: #858796;
+            text-decoration: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .sidebar ul li a i { width: 25px; margin-right: 10px; text-align: center; }
+        .sidebar ul li a:hover { background-color: #f8f9fc; color: var(--primary-color); }
+        .sidebar ul li a.active {
+            background-color: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(78, 115, 223, 0.25);
+        }
+
+        .content { width: 100%; padding: 2rem; overflow-y: auto; height: 100vh; }
+
+        /* 卡片样式 */
+        .card {
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            background: #fff;
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #e3e6f0;
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+            color: #4e73df;
+            border-radius: 0.75rem 0.75rem 0 0 !important;
+        }
+
+        /* Loading 遮罩 */
+        #loading-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8); z-index: 9999;
+            justify-content: center; align-items: center; flex-direction: column;
+            backdrop-filter: blur(5px);
+        }
+        
+        /* 滚动条美化 */
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        /* 全局滚动条 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+    <div class="mt-3 text-secondary fw-bold">AI 正在处理中...</div>
+</div>
+
+<div class="wrapper">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h4><i class="fas fa-robot me-2"></i>Crawler AI</h4>
+        </div>
+        <ul class="list-unstyled components">
+            <li>
+                <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                    <i class="fas fa-tachometer-alt"></i> 仪表盘
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('task_list') }}" class="{{ 'active' if request.endpoint == 'task_list' else '' }}">
+                    <i class="fas fa-list-ul"></i> 任务监控
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('create_task') }}" class="{{ 'active' if request.endpoint == 'create_task' else '' }}">
+                    <i class="fas fa-plus-circle"></i> 新建任务
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('system_logs') }}" class="{{ 'active' if request.endpoint == 'system_logs' else '' }}">
+                    <i class="fas fa-terminal"></i> 系统日志
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint == 'settings' else '' }}">
+                    <i class="fas fa-cogs"></i> 系统设置
+                </a>
+            </li>
+        </ul>
+        <div class="mt-auto p-4 text-center">
+            <small class="text-muted">v2.1 Pro</small>
+        </div>
+    </nav>
+
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.bootcdn.net/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdn.bootcdn.net/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function(){
+        const overlay = document.getElementById('loading-overlay');
+        document.querySelectorAll('form').forEach(f => f.addEventListener('submit', () => overlay.style.display = 'flex'));
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const href = this.getAttribute('href');
+                if (href && href !== '#' && !href.startsWith('javascript') && this.target !== '_blank') {
+                    // 稍微延迟显示遮罩，防止点击太快导致闪烁
+                    setTimeout(() => overlay.style.display = 'flex', 100);
+                }
+            });
+        });
+        // 页面从缓存加载时隐藏遮罩
+        window.addEventListener('pageshow', () => overlay.style.display = 'none');
+    });
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

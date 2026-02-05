@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white d-flex align-items-center">
+                <i class="fas fa-cogs me-2"></i> 系统参数配置
+            </div>
+            <div class="card-body">
+                <form action="/settings" method="post">
+                    
+                    <h5 class="mb-3 text-gray-800 border-bottom pb-2">Ollama / OpenAI 接口设置</h5>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">API Base URL</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-network-wired"></i></span>
+                            <input type="text" name="api_url" class="form-control" value="{{ config.api_url }}" required>
+                        </div>
+                        <div class="form-text">
+                            例如本地 Ollama: <code>http://localhost:11434/v1</code> 或远程 IP 地址。
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">API Key</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-key"></i></span>
+                            <input type="password" name="api_key" class="form-control" value="{{ config.api_key }}" placeholder="Ollama 通常不需要 key，可随意填写">
+                        </div>
+                    </div>
+
+                    <h5 class="mb-3 mt-4 text-gray-800 border-bottom pb-2">模型配置</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">使用模型名称 (Model Name)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-microchip"></i></span>
+                            <input type="text" name="model_name" class="form-control" value="{{ config.model_name }}" required>
+                        </div>
+                        <div class="form-text">
+                            例如: <code>gemma3:12b</code>, <code>llama3</code>, <code>mistral</code> 等。请确保 Ollama 已 pull 该模型。
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i> 保存配置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4 border-left-info" style="border-left: 4px solid #36b9cc;">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <i class="fas fa-info-circle fa-2x text-info"></i>
+                    </div>
+                    <div class="col">
+                        <h6 class="fw-bold text-info mb-1">配置说明</h6>
+                        <small class="text-muted">
+                            修改配置后，所有<b>新建的任务</b>和<b>下次触发的定时任务</b>将立即生效，无需重启服务。
+                            请确保填写的 Ollama 地址在服务器端是可以访问的。
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

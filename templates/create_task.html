@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">新建爬虫任务</div>
+    <div class="card-body">
+        <form action="/create" method="post">
+            <div class="mb-3">
+                <label class="form-label">任务名称</label>
+                <input type="text" name="name" class="form-control" placeholder="例如：每日科技新闻" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">目标网址 (URL)</label>
+                <input type="url" name="url" class="form-control" placeholder="https://..." required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">提取需求 (Prompt)</label>
+                <textarea name="prompt" class="form-control" rows="4" placeholder="请告诉 AI 您想提取什么数据，格式要求等..." required>提取所有新闻标题和链接，返回 JSON 列表。</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">爬取频率 (分钟)</label>
+                <input type="number" name="interval" class="form-control" value="60" min="1">
+            </div>
+            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> 立即创建</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
